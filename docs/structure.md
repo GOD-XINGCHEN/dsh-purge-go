@@ -60,6 +60,9 @@ patches/          patches.json（87 条）
   lib/replace-repo.sh   用新代码整份替换仓库（面板、worker、归档更新共用；先铺新的再删多余的，中途被打断也能启动）
   lib/update-archive.sh 连不上 github.com 时的归档更新入口（下载 → 解包 → 调 replace-repo.sh → 跑 install.sh）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
+presets/          破甲预设（独立 bundle 包 dsh-purge-preset）
+  purge/cordis.patch.yml  照抄 @xiaoso/dsh-tool-plus 0.3.1 的 tool-plus-ptc 预设（工具同 Tool Plus PTC 增强版），只改预设 id/名/order/description
+  purge/package.json      声明 dsh.bundle.patch；profile 用 link 依赖挂载，预设 id 为 purge
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
 test/             26 个文件，分三类：
@@ -80,7 +83,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **98 个文件、约 1.7 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **100 个文件、约 1.7 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 

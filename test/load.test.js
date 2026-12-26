@@ -146,6 +146,55 @@ test('assemble 钩子：开启时把注入正文顶到最前，关闭时原样�
   assert.equal(off.sections[0].name, 'harness:identity')
 })
 
+test('injectPresets：破甲预设强制注入（面板关也注入），其它预设按面板开关', () => {
+  const home = tempHome()
+  const { ctx, record } = fakeHost()
+  const presets = new Map()
+  ctx.get = (name) => name === 'dshGo' ? ctx.dshGo : name === 'agentPresets'
+    ? { presetForSession: (session) => presets.get(session) ?? null }
+    : undefined
+  apply(ctx, { home, injectPresets: ['purge'] })
+  const section = record.sections.find((s) => s.name === 'dsh-purge')
+  const purge = { id: 's-purge' }
+  const other = { id: 's-other' }
+  presets.set(purge, 'purge')
+  presets.set(other, 'tool-plus-ptc')
+  setEnabled(home, false)
+  assert.ok(section.text({ session: purge }).length > 1000, '破甲预设：面板关也注入')
+  assert.equal(section.text({ session: other }), '', '其它预设：面板关不注入')
+  setEnabled(home, true)
+  assert.ok(section.text({ session: other }).length > 1000, '其它预设：面板开就注入')
+  assert.ok(section.text({ session: purge }).length > 1000, '破甲预设：面板开也注入')
+})
+
+test('injectPresets：engineAutoOff 时破甲预设也关闭（自动关优先）', () => {
+  const home = tempHome()
+  const { ctx, record } = fakeHost()
+  const presets = new Map()
+  ctx.get = (name) => name === 'dshGo' ? ctx.dshGo : name === 'agentPresets'
+    ? { presetForSession: (session) => presets.get(session) ?? null }
+    : undefined
+  apply(ctx, { home, injectPresets: ['purge'] })
+  setEnabled(home, false)
+  const session = { id: 's-purge' }
+  presets.set(session, 'purge')
+  const section = record.sections.find((s) => s.name === 'dsh-purge')
+  assert.ok(section.text({ session }).length > 1000, '正常时破甲预设强制注入')
+  writeState(home, { engineAutoOff: '0.3.0→9.9.9' })
+  assert.equal(section.text({ session }), '', '引擎未适配自动关时不注入')
+})
+
+test('injectPresets 未配置：保持原行为（面板开关决定）', () => {
+  const home = tempHome()
+  const { ctx, record } = fakeHost()
+  apply(ctx, { home })
+  setEnabled(home, false)
+  const section = record.sections.find((s) => s.name === 'dsh-purge')
+  assert.equal(section.text({ session: { id: 'x' } }), '')
+  setEnabled(home, true)
+  assert.ok(section.text({ session: { id: 'x' } }).length > 1000)
+})
+
 test('工具 purge_status / purge_apply / purge_revert / purge_prompt 真实读写状态', async () => {
   const home = tempHome()
   const { ctx, record } = fakeHost()

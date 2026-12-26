@@ -1,0 +1,14 @@
+{
+  "name": "dsh-purge-preset",
+  "version": "0.1.0",
+  "description": "「破甲」预设（随 dsh-go-purge 仓库提供）：工具同 Tool Plus PTC 增强版；破甲注入只在用这个预设的会话生效。",
+  "license": "MIT",
+  "files": [
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

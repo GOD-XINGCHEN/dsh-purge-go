@@ -37,6 +37,7 @@
     "lib",
     "patches",
     "cordis.patch.yml",
+    "presets",
     "LICENSE",
     "NOTICE",
     "README.md",

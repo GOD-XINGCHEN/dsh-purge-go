@@ -538,7 +538,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 99 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
+| 体积 | 101 个文件 / 约 1.7 MB（含截图与文档；连 `.git` 一起克隆下来约 11 MB，其中 `.git` 占 8.3 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -564,7 +564,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **99 个文件 / 约 1.7 MB**（打包 70 文件；lib 目录 9,522 行、lib+patches 11,715 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **101 个文件 / 约 1.7 MB**（打包 72 文件；lib 目录 9,554 行、lib+patches 11,747 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（87 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
