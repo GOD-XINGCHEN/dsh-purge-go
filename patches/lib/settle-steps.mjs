@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 更新收尾的六步 —— 只此一处实现。
 //
@@ -17,9 +18,17 @@ import path from 'node:path'
 //   prepare   { prepareBackup }   可选；给了就在还原前补备份
 //   log       (step, detail, extra) => void
 //
+// 更新前注入开没开：引擎更新自动关掉的不算「用户手动关」，收尾要按更新前的状态恢复注入
+// （与 lib/dshgo.js 的 wasOn 口径一致；两个后台更新 worker 共用这一份判断）。
+export function wasOnFromState(st) {
+  if (!st || typeof st !== 'object') return true
+  return st.enabled !== false || Boolean(st.engineAutoOff)
+}
+
 // 返回 { problems: string[] }：空数组表示六步全干净。
 export async function runSettleSteps(ctx) {
   const { home, root, wasOn, ops, sync, state, prepare, log } = ctx
+  const here = path.dirname(fileURLToPath(import.meta.url))
   const { patchRevert, patchApply } = ops
   const { syncNative } = sync
   const { setEnabled } = state
@@ -162,7 +171,7 @@ export async function runSettleSteps(ctx) {
       let supported = true
       let v = ''
       try {
-        const core = await import(path.join(path.dirname(new URL(import.meta.url).pathname), 'core.mjs'))
+        const core = await import(pathToFileURL(path.join(here, 'core.mjs')).href)
         v = core.engineVersion(root) || ''
         supported = !v || core.SUPPORTED_ENGINES.includes(v)
       } catch { /* 读不到版本就当支持，保持旧行为 */ }
@@ -171,7 +180,7 @@ export async function runSettleSteps(ctx) {
         log('inject-on', 'ok')
       } else {
         try {
-          const st = await import(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'lib', 'state.js'))
+          const st = await import(pathToFileURL(path.join(here, '..', '..', 'lib', 'state.js')).href)
           const prev = st.readState(home).lastEngineVersion || '旧版'
           st.writeState(home, { enabled: false, engineAutoOff: `${prev}→${v}` })
         } catch { setEnabled(home, false) }

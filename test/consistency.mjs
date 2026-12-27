@@ -5,11 +5,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { probe, tally, SUPPORTED_ENGINES } from '../patches/lib/core.mjs'
 import { patchAdvice, registerTools } from '../lib/tools.js'
 import { buildView, collect } from '../lib/dshgo.js'
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // 补丁表本身：查「多变补丁能不能命中」要用到变体数量
 const PATCHES = JSON.parse(fs.readFileSync(path.join(ROOT, 'patches', 'patches.json'), 'utf8'))
 const ENGINE = process.env.DSH_AI_ROOT || '/opt/dsh/node_modules/@deepseek-ai'

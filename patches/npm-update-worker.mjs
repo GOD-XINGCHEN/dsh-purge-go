@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const [home = '', profile = '', to = ''] = process.argv.slice(2)
@@ -73,11 +73,11 @@ if (!fs.existsSync(path.join(pkgDir, 'lib', 'ops.js'))) fail('找不到新装的
 let mods = null
 try {
   mods = {
-    ops: await import(path.join(pkgDir, 'lib', 'ops.js')),
-    sync: await import(path.join(pkgDir, 'lib', 'sync.js')),
-    state: await import(path.join(pkgDir, 'lib', 'state.js')),
-    prepare: await import(path.join(pkgDir, 'lib', 'prepare.js')),
-    core: await import(path.join(pkgDir, 'patches', 'lib', 'core.mjs')),
+    ops: await import(pathToFileURL(path.join(pkgDir, 'lib', 'ops.js')).href),
+    sync: await import(pathToFileURL(path.join(pkgDir, 'lib', 'sync.js')).href),
+    state: await import(pathToFileURL(path.join(pkgDir, 'lib', 'state.js')).href),
+    prepare: await import(pathToFileURL(path.join(pkgDir, 'lib', 'prepare.js')).href),
+    core: await import(pathToFileURL(path.join(pkgDir, 'patches', 'lib', 'core.mjs')).href),
   }
 } catch (error) {
   fail('加载插件模块失败：' + String((error && error.message) || error).slice(0, 80))
@@ -87,12 +87,11 @@ let root = ''
 try { root = mods.core.detectRoot() } catch { root = '' }
 if (!root) fail('找不到引擎目录')
 
-let wasOn = true
-try { wasOn = mods.state.readState(home).enabled !== false } catch { wasOn = true }
-
 let problems = []
 try {
-  const { runSettleSteps } = await import(path.join(pkgDir, 'patches', 'lib', 'settle-steps.mjs'))
+  const { runSettleSteps, wasOnFromState } = await import(pathToFileURL(path.join(pkgDir, 'patches', 'lib', 'settle-steps.mjs')).href)
+  let wasOn = true
+  try { wasOn = wasOnFromState(mods.state.readState(home)) } catch { wasOn = true }
   const res = await runSettleSteps({ home, root, wasOn, ops: mods.ops, sync: mods.sync, state: mods.state, prepare: mods.prepare, log })
   problems = Array.isArray(res?.problems) ? res.problems : []
 } catch (error) {

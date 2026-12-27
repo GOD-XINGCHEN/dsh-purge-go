@@ -38,17 +38,22 @@ REPO="$2"
 # 解法：先把自己复制到 /tmp 再重新执行那份。这样被覆盖的是仓库里的副本，
 # 正在跑的是 /tmp 里那份，不受影响。
 SELF="$(cd "$(dirname "$0")" 2>/dev/null && pwd)/$(basename "$0")"
-case "$SELF" in
-  "$REPO"/*)
-    TMP_SELF="/tmp/dsh-purge-replace-$$.sh"
-    cp "$SELF" "$TMP_SELF"
-    set +e
-    sh "$TMP_SELF" "$@"
-    _rc=$?
-    rm -f "$TMP_SELF"
-    exit $_rc
-    ;;
-esac
+# $REPO 末尾带斜杠时 "$REPO"/* 会变成 ...//*，匹配不上 SELF（不会先自举到 /tmp）；
+# 去掉尾部斜杠再比，空 REPO 不自举（交给下面的用法检查）。
+_TOP="${REPO%/}"
+if [ -n "$_TOP" ]; then
+  case "$SELF" in
+    "$_TOP"/*)
+      TMP_SELF="/tmp/dsh-purge-replace-$$.sh"
+      cp "$SELF" "$TMP_SELF"
+      set +e
+      sh "$TMP_SELF" "$@"
+      _rc=$?
+      rm -f "$TMP_SELF"
+      exit $_rc
+      ;;
+  esac
+fi
 
 if [ -z "$SRC" ] || [ -z "$REPO" ]; then
   echo "usage: sh replace-repo.sh <new-code-dir> <repo-dir>" >&2

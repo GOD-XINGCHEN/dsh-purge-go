@@ -18,6 +18,8 @@ import path from 'node:path'
 import { probeGithub } from '../lib/netprobe.js'
 import { unpackScript, downloadArchive } from '../lib/unpack-repo.js'
 import { execFile } from 'node:child_process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { wasOnFromState } from './lib/settle-steps.mjs'
 
 const [home, repo, rootArg] = process.argv.slice(2)
 
@@ -53,8 +55,8 @@ if (!home || !repo) {
 let root = rootArg || ''
 if (!root) {
   try {
-    const here = path.dirname(new URL(import.meta.url).pathname)
-    const core = await import(path.join(here, 'lib', 'core.mjs'))
+    const here = path.dirname(fileURLToPath(import.meta.url))
+    const core = await import(pathToFileURL(path.join(here, 'lib', 'core.mjs')).href)
     root = core.detectRoot()
   } catch {
     root = ''
@@ -237,14 +239,14 @@ log('downloaded', 'ok', { via, before, after })
 let wasOn = true
 try {
   const st = JSON.parse(fs.readFileSync(path.join(home, 'dsh-purge', 'state.json'), 'utf8'))
-  wasOn = st.enabled !== false
+  wasOn = wasOnFromState(st)
 } catch {
   wasOn = true
 }
 
 let problems = []
 try {
-  const here = path.dirname(new URL(import.meta.url).pathname)
+  const here = path.dirname(fileURLToPath(import.meta.url))
   const script = path.join(here, 'settle.mjs')
   if (!fs.existsSync(script)) throw new Error('找不到 patches/settle.mjs')
   const res = await new Promise((resolve) => {

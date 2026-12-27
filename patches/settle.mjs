@@ -13,7 +13,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
+const here = path.dirname(fileURLToPath(import.meta.url))
 const [home, rootArg, wasOnRaw] = process.argv.slice(2)
 // root 要能被下面的兜底改写，所以先解构成 rootArg 再赋给 let。
 let root = rootArg || ''
@@ -58,7 +60,7 @@ if (!home) {
 }
 if (!root) {
   try {
-    const { detectRoot } = await import(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'patches', 'lib', 'core.mjs'))
+    const { detectRoot } = await import(pathToFileURL(path.join(here, 'lib', 'core.mjs')).href)
     root = detectRoot()
     log('root', 'detected', { root })
   } catch (error) {
@@ -72,12 +74,11 @@ if (!root) {
 // realpathSync 是为了破掉 profile 里的软链，拿到真实仓库路径。
 let mods = null
 try {
-  const here = path.dirname(new URL(import.meta.url).pathname)
   mods = {
-    ops: await import(path.join(here, '..', 'lib', 'ops.js')),
-    sync: await import(path.join(here, '..', 'lib', 'sync.js')),
-    state: await import(path.join(here, '..', 'lib', 'state.js')),
-    prepare: await import(path.join(here, '..', 'lib', 'prepare.js')),
+    ops: await import(pathToFileURL(path.join(here, '..', 'lib', 'ops.js')).href),
+    sync: await import(pathToFileURL(path.join(here, '..', 'lib', 'sync.js')).href),
+    state: await import(pathToFileURL(path.join(here, '..', 'lib', 'state.js')).href),
+    prepare: await import(pathToFileURL(path.join(here, '..', 'lib', 'prepare.js')).href),
   }
 } catch (error) {
   log('import', 'failed', { error: String(error && error.message) })
@@ -90,7 +91,7 @@ log('start', 'enter', { home, root, wasOn })
 // 免得「点按钮能打上、跑 install.sh 打不上」这种分叉再次出现。
 // update-worker 现在也是另起进程调这里（不在自己进程里 import 新代码，避开 ESM 旧缓存），
 // 所以两条路的收尾完全一致：都带 prepare（缺文件的备份从 npm 补）。
-const { runSettleSteps } = await import(path.join(path.dirname(new URL(import.meta.url).pathname), 'lib', 'settle-steps.mjs'))
+const { runSettleSteps } = await import(pathToFileURL(path.join(here, 'lib', 'settle-steps.mjs')).href)
 const { problems } = await runSettleSteps({
   home, root, wasOn, ops: mods.ops, sync: mods.sync, state: mods.state, prepare: mods.prepare, log,
 })

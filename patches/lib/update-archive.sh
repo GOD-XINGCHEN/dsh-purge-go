@@ -21,11 +21,22 @@ for _a in "$@"; do
   [ "$_a" = "--allow-downgrade" ] && ALLOW_DOWNGRADE=1
 done
 
-# 仓库目录：优先用参数（跳过标志位），其次从插件注册处反查
-REPO="$1"
-case "$REPO" in
-  --*) REPO="" ;;
-esac
+# 仓库目录：优先用第一个非选项参数（跳过标志位与 --profile 的值），其次从插件注册处反查。
+# 不能只看 $1：--profile foo 或 --allow-downgrade 写在仓库路径前面时，显式给的路径会被丢掉。
+REPO=""
+_arg_prev=""
+for _a in "$@"; do
+  if [ "$_arg_prev" = "--profile" ]; then
+    _arg_prev="$_a"
+    continue
+  fi
+  case "$_a" in
+    --profile) _arg_prev="$_a" ;;
+    --*) ;;
+    *) if [ -z "$REPO" ]; then REPO="$_a"; fi ;;
+  esac
+  _arg_prev="$_a"
+done
 # 用 DSH_HOME 和 --profile，别写死 ~/.dsh/profiles/web：
 # 设了 DSH_HOME 或者用别的 profile 装的用户，这里会找不到自己的仓库、报「找不到插件仓库」。
 # install.sh 一直支持这两个，两条路要用同一套解析。
@@ -75,8 +86,10 @@ echo "▸ 检查版本 …"
 # （main 还没合并你本地的提交、或者镜像有延迟）。直接覆盖就是降级，
 # 而这条路径以前一个字都不提，用户按 README 跑一次就静默退回旧版。
 # 面板那条路（lib/unpack-repo.js）已经有同样的守卫，这里必须一致。
-OLD_VER=$(node -p "require('$REPO/package.json').version" 2>/dev/null || echo "")
-NEW_VER=$(node -p "require('$TMP/new/package.json').version" 2>/dev/null || echo "")
+# 路径走 argv 传，不拼进单引号里：路径含单引号/反斜杠时 require('...') 会语法出错，
+# 而错误被 2>/dev/null 吞掉 → 版本读成空 → 降级守卫静默失效。
+OLD_VER=$(node -p "require(String(process.argv[1])).version" "$REPO/package.json" 2>/dev/null || echo "")
+NEW_VER=$(node -p "require(String(process.argv[1])).version" "$TMP/new/package.json" 2>/dev/null || echo "")
 if [ -n "$OLD_VER" ] && [ -n "$NEW_VER" ]; then
   LOW=$(printf '%s\n%s\n' "$OLD_VER" "$NEW_VER" | sort -V | head -1)
   if [ "$LOW" != "$OLD_VER" ]; then

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { runSettleSteps } from '../patches/lib/settle-steps.mjs'
+import { runSettleSteps, wasOnFromState } from '../patches/lib/settle-steps.mjs'
 
 function fakeCtx(overrides = {}) {
   const calls = []
@@ -146,5 +146,39 @@ test('设置页关掉自动重打时跳过第 3/4 步并记 patch/auto-reapply-o
   assert.ok(logs.some(([s, st]) => s === 'patch' && st === 'auto-reapply-off'), JSON.stringify(logs))
   fs.rmSync(dir, { recursive: true, force: true })
 })
+
+test('wasOnFromState：引擎更新自动关掉的状态也算更新前是开的', () => {
+  assert.equal(wasOnFromState({ enabled: false, engineAutoOff: '0.3.0-rc.1→9.9.9' }), true)
+  assert.equal(wasOnFromState({ enabled: false, engineAutoOff: '' }), false)
+  assert.equal(wasOnFromState({ enabled: true }), true)
+  assert.equal(wasOnFromState({}), true)
+  assert.equal(wasOnFromState(null), true)
+})
+
+test('路径含空格与中文时第 6 步导入 core / state 不受 URL 百分号编码影响', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-space-'))
+  const dir = path.join(base, '空格 目录')
+  const libDir = path.join(dir, 'patches', 'lib')
+  fs.mkdirSync(libDir, { recursive: true })
+  fs.mkdirSync(path.join(dir, 'lib'), { recursive: true })
+  fs.copyFileSync(new URL('../patches/lib/settle-steps.mjs', import.meta.url), path.join(libDir, 'settle-steps.mjs'))
+  fs.writeFileSync(path.join(libDir, 'core.mjs'), "export const SUPPORTED_ENGINES = []\nexport function engineVersion() { return '9.9.9' }\n")
+  fs.writeFileSync(path.join(dir, 'lib', 'state.js'), "export function readState() { return { lastEngineVersion: '0.2.2-rc.1' } }\nexport function writeState(home, patch) { (globalThis.__ssWrites ||= []).push(patch) }\n")
+  const { pathToFileURL } = await import('node:url')
+  const mod = await import(pathToFileURL(path.join(libDir, 'settle-steps.mjs')).href)
+  globalThis.__ssWrites = []
+  const ctx = fakeCtx({ home: path.join(base, 'home'), root: path.join(base, 'root'), wasOn: true })
+  try {
+    const { problems } = await mod.runSettleSteps(ctx)
+    assert.deepEqual(problems, [])
+    const writes = globalThis.__ssWrites || []
+    assert.ok(writes.some((w) => w.engineAutoOff === '0.2.2-rc.1→9.9.9'), '应写入 engineAutoOff，实际：' + JSON.stringify(writes))
+    assert.ok(!ctx.calls.includes('inject-on'), '引擎不适配时不应恢复注入')
+  } finally {
+    delete globalThis.__ssWrites
+    fs.rmSync(base, { recursive: true, force: true })
+  }
+})
+
 
 
