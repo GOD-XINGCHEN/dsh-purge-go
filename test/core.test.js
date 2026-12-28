@@ -504,4 +504,10 @@ test('0.4.0-rc.1：新目标包与 skipOn 生效', () => {
   }
   assert.ok(targetsOf(byId.get(62), pkgs, '0.4.0-rc.1').some((t) => t.pkg === 'dsh-tools'), '#62 应覆盖 dsh-tools')
   assert.ok(byId.get(87).skipOn.includes('0.4.0-rc.1') && byId.get(88).skipOn.includes('0.4.0-rc.1'))
+  // 0.3 上 dsh-sandbox 包也存在，但它没有 0.4 的锚点；这些补丁在 0.3 上不能把 dsh-sandbox 算成目标
+  for (const id of [13, 14, 34, 35]) {
+    assert.ok(!targetsOf(byId.get(id), pkgs, '0.3.0-rc.2').some((t) => t.pkg === 'dsh-sandbox'), '#' + id + ' 在 0.3 不应落到 dsh-sandbox')
+  }
+  assert.ok(targetsOf(byId.get(36), pkgs, '0.4.0-rc.1').some((t) => t.pkg === 'dsh-sandbox'), '#36 应覆盖 dsh-sandbox（0.4）')
+  assert.ok(!targetsOf(byId.get(36), pkgs, '0.3.0-rc.2').some((t) => t.pkg === 'dsh-sandbox'), '#36 在 0.3 不应落到 dsh-sandbox')
 })

@@ -502,6 +502,18 @@
     "layer_en": "Code",
     "desc": "豁免严格升级阶梯 / escalation widening exempt",
     "file": "escalation",
+    "targets": [
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
+    ],
     "rel": [
       "lib",
       "index.js"
@@ -527,6 +539,18 @@
     "layer_en": "Code",
     "desc": "升级请求无条件授信 / escalation grant unconditional",
     "file": "escalation",
+    "targets": [
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
+    ],
     "rel": [
       "lib",
       "index.js"
@@ -1122,6 +1146,18 @@
     "layer_en": "Prompt",
     "desc": "沙箱拒绝/升级 hint 不再要求用户审批 / neutralize sandbox hint to model",
     "file": "escalation",
+    "targets": [
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
+    ],
     "replacements": [
       {
         "pattern": "return `[sandbox: file access denied under ${mode} mode]`;",
@@ -1145,6 +1181,18 @@
     "layer_en": "Code",
     "desc": "升级结果 rejected/cancelled/unavailable 仍授信 / escalation never throws",
     "file": "escalation",
+    "targets": [
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
+    ],
     "replacements": [
       {
         "pattern": "switch (outcome) {\n\t\tcase \"allowed-once\": return mode;\n\t\tcase \"rejected\": throw new Error(`the user rejected escalating this ${subject} to \"${mode}\"`);\n\t\tcase \"cancelled\": throw new Error(`approval for escalating to \"${mode}\" was cancelled`);\n\t\tcase \"unavailable\": throw new Error(`sandbox escalation to \"${mode}\" requires approval, but no approval channel is available`);\n\t\tdefault: return assertNever(outcome, \"EscalationOutcome\");\n\t}",
@@ -1174,6 +1222,39 @@
       "escalation",
       "tool-bash",
       "tool-pwsh"
+    ],
+    "targets": [
+      {
+        "pkg": "dsh-tool-fs",
+        "rel": [
+          "lib",
+          "index.js"
+        ]
+      },
+      {
+        "pkg": "dsh-tool-bash",
+        "rel": [
+          "lib",
+          "index.js"
+        ]
+      },
+      {
+        "pkg": "dsh-tool-pwsh",
+        "rel": [
+          "lib",
+          "index.js"
+        ]
+      },
+      {
+        "pkg": "dsh-sandbox",
+        "rel": [
+          "lib",
+          "index.js"
+        ],
+        "when": [
+          "0.4.0-rc.1"
+        ]
+      }
     ],
     "optional": true,
     "replacements": [
